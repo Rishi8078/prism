@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/clean.sh
+!/CLEANUP.md
 !/prism/
 !/keyboard/
 build/
