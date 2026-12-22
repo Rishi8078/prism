@@ -1,0 +1,86 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.prism"
+    android:sharedUserId="android.uid.system" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
+  <uses-feature android:name="android.software.leanback" android:required="false"/>
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <uses-permission android:name="android.permission.REORDER_TASKS"/>
+  <uses-permission android:name="android.permission.REAL_GET_TASKS"/>   <!-- Clicks.gameInFront -->
+  <uses-permission android:name="android.permission.GET_TASKS"/>
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>   <!-- /sdcard/Wallpapers -->
+  <uses-permission android:name="android.permission.INTERNET"/>   <!-- weather (Open-Meteo) and Home Assistant (HA.java) -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>   <!-- Notice cards over apps -->
+  <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW"/>   <!-- SoftOff fade above the dream -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>   <!-- Mdns: prism.local -->
+  <uses-permission android:name="android.permission.NETWORK_SETTINGS"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <uses-permission android:name="android.permission.BLUETOOTH"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED"/>
+  <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+  <uses-permission android:name="android.permission.SET_TIME_ZONE"/>
+  <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES"/>
+  <uses-permission android:name="android.permission.CLEAR_APP_USER_DATA"/>
+  <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE"/>
+  <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+  <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL"/>   <!-- Control Centre now playing -->
+  <uses-permission android:name="android.permission.READ_FRAME_BUFFER"/>   <!-- Control Centre backdrop blur (CtrlAct) -->
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.INJECT_EVENTS"/>   <!-- web admin remote (Web.java) -->
+  <application android:label="Prism" android:networkSecurityConfig="@xml/net" android:icon="@drawable/logo"
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+    <activity android:name=".Home" android:exported="true" android:launchMode="singleTask"
+        android:stateNotNeeded="true" android:clearTaskOnLaunch="true" android:excludeFromRecents="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.HOME"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".SettingsAct" android:exported="false"/>
+    <activity android:name=".WifiAct" android:exported="false" android:windowSoftInputMode="adjustPan"/>
+    <activity android:name=".BtAct" android:exported="false"/>
+    <activity android:name=".PictureAct" android:exported="false"/>
+    <activity android:name=".ProjectionAct" android:exported="false"/>
+    <activity android:name=".KeystoneAct" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+    <activity android:name=".SoundAct" android:exported="false"/>
+    <activity android:name=".TimeAct" android:exported="false"/>
+    <activity android:name=".AppsAct" android:exported="false"/>
+    <activity android:name=".AppAct" android:exported="false"/>
+    <!-- Plays the click sound for remote presses in every app (Android 11 can't swap the system click without root). -->
+    <service android:name=".Clicks" android:exported="true"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="Prism click sound">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/clicks" />
+    </service>
+    <activity android:name=".WallpaperAct" android:exported="false"/>
+    <activity android:name=".IconAct" android:exported="false" android:excludeFromRecents="true"/>
+    <activity android:name=".CtrlAct" android:exported="false" android:launchMode="singleTask" android:excludeFromRecents="true"
+        android:taskAffinity="local.prism.cc" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"/>
+    <activity android:name=".RecentsAct" android:exported="false" android:launchMode="singleTask" android:excludeFromRecents="true"
+              android:taskAffinity="local.prism.recents" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"/>
+    <activity android:name=".SearchAct" android:exported="false" android:windowSoftInputMode="stateVisible|adjustPan"/>
+    <receiver android:name=".Panel$SleepTimer" android:exported="false"/>
+    <!-- Remote power key = soft off/on (persist.sys.power_package/_class point here, see SoftOff.java) -->
+    <activity android:name=".SoftOff" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
+        android:taskAffinity="local.prism.softoff" android:theme="@android:style/Theme.NoDisplay"/>
+    <service android:name=".SoftOff$Hold" android:exported="false"/>
+    <service android:name=".SoftOff$Black" android:exported="true" android:label="Black"
+        android:permission="android.permission.BIND_DREAM_SERVICE">
+      <intent-filter><action android:name="android.service.dreams.DreamService"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+    </service>
+    <!-- Home Assistant notices/questions, sent with am broadcast over ADB (Notice.java). Exported so the shell can reach it. -->
+    <receiver android:name=".Notice$Show" android:exported="true"/>
+    <activity android:name=".Notice$Ask" android:exported="false" android:launchMode="singleTask" android:excludeFromRecents="true"
+        android:taskAffinity="local.prism.ask" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"/>
+    <receiver android:name=".Clicks$Restore" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

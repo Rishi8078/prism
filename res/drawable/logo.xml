@@ -1,0 +1,8 @@
+<!-- Same as ../../logo.svg (Mineral), with rounded corners -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="96dp"
+    android:viewportWidth="1200" android:viewportHeight="1200">
+  <path android:fillColor="#DCE8E5" android:pathData="M270 0 H930 A270 270 0 0 1 1200 270 V930 A270 270 0 0 1 930 1200 H270 A270 270 0 0 1 0 930 V270 A270 270 0 0 1 270 0 Z"/>
+  <path android:fillColor="#173F46" android:fillType="evenOdd" android:pathData="M635 405 L834 482 L834 765 L635 841 Z M635 516 L726 537 L726 710 L635 735 Z"/>
+  <path android:fillColor="#173F46" android:fillType="evenOdd" android:pathData="M505 481 L635 516 L635 735 L505 775 Z M505 565 L566 578 L566 678 L505 695 Z"/>
+  <path android:fillColor="#173F46" android:fillType="evenOdd" android:pathData="M414 553 L505 565 L505 695 L414 712 Z"/>
+</vector>

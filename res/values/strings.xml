@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clicks_desc">Plays Prism\'s click sound when remote buttons are pressed. Sees which button was pressed, nothing else.</string>
+</resources>

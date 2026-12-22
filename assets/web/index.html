@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism</title>
+<link rel="icon" type="image/svg+xml" id="favicon" href="data:,">
+<style>
+@font-face { font-family: Inter; src: url(/fonts/Inter-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Inter; src: url(/fonts/Inter-Medium.ttf); font-weight: 500; }
+@font-face { font-family: Inter; src: url(/fonts/Inter-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Sym; src: url(/symbols.ttf); }
+:root {
+  --bg: #1b1c1f; --side: #1f2023; --card: #26272b; --card2: #2e2f34; --line: #3a3b41;
+  --text: #ececf0; --sub: #a3a4ab; --accent: #8fd3c8; --ok: #6fcf7f; --warn: #e9b44c; --bad: #ef6b5f;
+  --focus: #34353b; --radius: 26px;
+}
+:root.light {
+  --bg: #f3f3f6; --side: #ffffff; --card: #ffffff; --card2: #eeeef2; --line: #dedee4;
+  --text: #1c1c1f; --sub: #6b6c74; --accent: #1f8f80; --focus: #ececf1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 15px/1.4 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+.s { font-family: Sym; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; vertical-align: middle; user-select: none; }
+svg.i { width: 22px; height: 22px; fill: currentColor; vertical-align: middle; }
+
+/* layout */
+.app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+aside { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+main { overflow-y: auto; padding: 28px 40px 60px; }
+.brand { display: flex; align-items: center; gap: 14px; padding: 24px 22px 18px; }
+.logo { width: 52px; height: 52px; flex: none; padding: 0; border: 0; border-radius: 15px; overflow: hidden; background: none; }
+.logo svg { display: block; width: 100%; height: 100%; }
+button.logo { cursor: pointer; }
+.brand b { font-size: 21px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; flex: none; }
+.dot.off { background: #777; } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+.brand small { color: var(--sub); font-size: 14px; }
+.search { margin: 4px 18px 14px; display: flex; align-items: center; gap: 10px; background: var(--card2); border-radius: 999px; padding: 0 16px; }
+.search input { border: 0; outline: 0; background: none; padding: 13px 0; flex: 1; }
+nav { flex: 1; overflow-y: auto; padding: 0 12px; }
+nav a { display: flex; align-items: center; gap: 14px; padding: 11px 12px; border-radius: 20px; color: inherit; text-decoration: none; margin-bottom: 4px; }
+nav a:hover { background: var(--focus); }
+nav a.on { background: var(--card2); }
+nav a .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+nav a b { display: block; font-weight: 600; font-size: 16px; }
+nav a small { color: var(--sub); font-size: 13px; }
+.foot { padding: 14px 20px 20px; border-top: 1px solid var(--line); }
+.stats { color: var(--sub); font-size: 13.5px; display: flex; gap: 14px; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.foot-row { display: flex; gap: 10px; align-items: center; }
+.btn { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 10px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center; white-space: nowrap; }
+.btn:hover { background: var(--focus); }
+.btn.fill { background: var(--text); color: var(--bg); border-color: transparent; }
+.btn.danger { color: var(--bad); }
+.btn.round { width: 44px; height: 44px; padding: 0; }
+.btn:disabled { opacity: .4; cursor: default; }
+
+h1 { font-size: 30px; font-weight: 600; margin: 4px 0 24px; display: flex; align-items: center; gap: 14px; }
+h2 { color: var(--accent); font-size: 18px; font-weight: 600; margin: 34px 0 14px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 22px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* overview */
+.over { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+@media (max-width: 1250px) { .over { grid-template-columns: 1fr; } }
+.screen { background: #000; border-radius: 16px; overflow: hidden; aspect-ratio: 16/9; display: grid; place-items: center; }
+.screen img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.screen:fullscreen { border-radius: 0; }
+.screen { position: relative; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.finger { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #ffffff59; box-shadow: 0 0 0 2px #ffffffb3; pointer-events: none; transition: opacity .35s; }
+.bar { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+.seg button.on { background: var(--card2); color: var(--accent); }
+.bar .ago { color: var(--sub); flex: 1; }
+.icbtn { border: 0; background: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.icbtn:hover { background: var(--focus); }
+.remote { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pad { position: relative; width: 210px; height: 210px; border-radius: 50%; background: var(--card2); }
+.pad button { position: absolute; border: 0; background: none; cursor: pointer; border-radius: 50%; width: 64px; height: 64px; display: grid; place-items: center; }
+.pad button:hover { background: var(--focus); }
+.pad .up { top: 4px; left: 73px; } .pad .down { bottom: 4px; left: 73px; } .pad .left { left: 4px; top: 73px; } .pad .right { right: 4px; top: 73px; }
+.pad .ok { top: 55px; left: 55px; width: 100px; height: 100px; background: var(--card); font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(4, 52px); gap: 10px; }
+.keys button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--card2); cursor: pointer; display: grid; place-items: center; }
+.keys button:hover { background: var(--focus); }
+.keys button.pw { color: var(--bad); }
+.typer { display: flex; gap: 8px; width: 100%; }
+.typer input, .field { flex: 1; background: var(--card2); border: 0; border-radius: 999px; padding: 11px 16px; outline: 0; min-width: 0; }
+.status { display: flex; gap: 14px; align-items: flex-start; background: var(--card2); border-radius: 18px; padding: 18px; }
+.status .dot { margin-top: 7px; }
+.status b { font-size: 16.5px; font-weight: 600; display: block; }
+.status small { color: var(--sub); font-size: 14px; display: block; overflow: hidden; text-overflow: ellipsis; }
+.np { display: flex; align-items: center; gap: 16px; }
+.np .t { flex: 1; min-width: 0; }
+.np .t b, .np .t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.progress { height: 4px; background: var(--line); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); }
+
+/* settings rows */
+.rows { background: var(--card); border-radius: var(--radius); padding: 6px; }
+.row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 18px; min-height: 64px; }
+.row + .row { border-top: 1px solid var(--line); border-radius: 0; }
+.row .lbl { flex: 1; min-width: 0; }
+.row .lbl b { font-weight: 500; display: block; }
+.row .lbl small { color: var(--sub); font-size: 13.5px; }
+.row .val { color: var(--sub); width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.row.hit { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 18px; }
+select { background: var(--card2); border: 0; border-radius: 999px; padding: 10px 16px; outline: 0; max-width: 260px; }
+input[type=range] { width: min(320px, 40vw); accent-color: var(--accent); }
+.sw { position: relative; width: 50px; height: 30px; flex: none; }
+.sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+.sw span { position: absolute; inset: 0; background: var(--line); border-radius: 15px; cursor: pointer; transition: .2s; }
+.sw span::after { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: .2s; }
+.sw input:checked + span { background: var(--accent); }
+.sw input:checked + span::after { transform: translateX(20px); }
+.note { color: var(--sub); font-size: 13.5px; margin: 12px 6px; }
+
+/* keystone */
+.ks { display: grid; grid-template-columns: 1fr 300px 1fr; gap: 18px; align-items: center; }
+@media (max-width: 1000px) { .ks { grid-template-columns: 1fr 1fr; } .ks svg { grid-column: 1 / -1; order: -1; justify-self: center; } }
+.corner { background: var(--card2); border-radius: 18px; padding: 14px; }
+.corner b { font-weight: 500; display: block; margin-bottom: 8px; }
+.corner label { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--sub); }
+.corner input { width: 80px; background: var(--card); border: 0; border-radius: 10px; padding: 8px 10px; outline: 0; text-align: center; }
+
+/* apps */
+.app-row img { width: 44px; height: 44px; border-radius: 10px; }
+.app-row .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.app-row .acts .btn { padding: 8px 14px; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--sub); margin-left: 6px; }
+.btn.star.on { color: var(--warn); border-color: var(--warn); }
+
+pre.logs { background: var(--card); border-radius: var(--radius); padding: 18px; font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; max-height: 70vh; overflow: auto; margin: 0; }
+.logs .E { color: var(--bad); } .logs .W { color: var(--warn); }
+.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+
+/* login, toast */
+[hidden] { display: none !important; }
+.login { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 10; }
+.login form { background: var(--card); border-radius: 30px; padding: 36px; width: min(380px, 92vw); display: flex; flex-direction: column; gap: 16px; text-align: center; }
+.login .logo { margin: 0 auto; width: 64px; height: 64px; }
+.login h3 { margin: 0; font-size: 22px; font-weight: 600; }
+.login p { margin: 0; color: var(--sub); font-size: 14px; }
+.login .field { text-align: center; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 999px; opacity: 0; transition: .25s; pointer-events: none; z-index: 20; }
+.toast.show { opacity: 1; }
+@media (max-width: 800px) { .app { grid-template-columns: 1fr; } aside { display: none; } main { padding: 20px; } }
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <div class="logo"></div>
+    <h3>Prism</h3>
+    <p>The password is in Settings on the projector, under Remote admin.</p>
+    <input class="field" id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus>
+    <button class="btn fill" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div class="app">
+  <aside>
+    <div class="brand">
+      <button class="logo" id="logo" type="button" aria-label="Change logo colour"></button>
+      <div><b>Prism <span class="dot" id="online"></span></b><small id="devname">Projector</small></div>
+    </div>
+    <label class="search"><i class="s">&#xe8b6;</i><input id="search" placeholder="Search settings"></label>
+    <nav id="nav"></nav>
+    <div class="foot">
+      <div class="stats" id="stats"></div>
+      <div class="foot-row">
+        <button class="btn round" id="theme" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.4 5.4 0 0 1-9.54-3.46c0-1.81.89-3.42 2.26-4.4A9.1 9.1 0 0 0 12 3z"/></svg></button>
+        <button class="btn" style="flex:1" id="logout">Log out</button>
+      </div>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const sym = cp => `<i class="s">&#x${cp};</i>`;
+const svg = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const ICON = {
+  dash: svg('M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z'),
+  logs: svg('M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z'),
+  save: svg('M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z'),
+  full: svg('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z'),
+  down: svg('M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z'),
+  home: svg('M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'),
+  menu: svg('M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z'),
+  up: svg('M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z'),
+  dn: svg('M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z'),
+  lt: svg('M15.4 16.6 10.8 12l4.6-4.6L14 6l-6 6 6 6z'),
+  rt: svg('M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z'),
+};
+
+const PAGES = [
+  {id: 'overview', name: 'Overview', sub: 'Screen and quick controls', icon: ICON.dash, color: '#e4844f', keys: 'screen remote status playing'},
+  {id: 'picture', name: 'Picture', sub: 'Mode, brightness, colour, gamma', icon: sym('e40a'), color: '#d9a93c', keys: 'contrast tint sharpness temperature dynamic noise light'},
+  {id: 'projection', name: 'Projection', sub: 'Mode, keystone, focus', icon: sym('ea10'), color: '#6aa9b3', keys: 'ceiling rear front corner keystone focus obstacle screen recognition'},
+  {id: 'sound', name: 'Sound', sub: 'Volume, mute, click sound', icon: sym('e050'), color: '#6aab73', keys: 'volume mute click'},
+  {id: 'apps', name: 'Apps', sub: 'Open, stop, dock, hide', icon: sym('e5c3'), color: '#7b8fd6', keys: 'favourites dock hidden launch force stop'},
+  {id: 'logs', name: 'Logs', sub: 'Live system log', icon: ICON.logs, color: '#9a8ad0', keys: 'logcat errors'},
+  {id: 'backup', name: 'Backup & security', sub: 'Save, restore, password', icon: ICON.save, color: '#5f9e6e', keys: 'restore export import password'},
+];
+
+let status = {}, cleanup = null;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method: 'POST', headers: {'X-Prism': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  if (r.status === 401 && path !== '/login') { showLogin(); throw new Error('Signed out'); }
+  const d = (r.headers.get('content-type') || '').includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+const post = (path, body) => api(path, body).catch(e => { toast(e.message); throw e; });
+
+function showLogin() { $('#login').hidden = false; $('#pw').focus(); }
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await api('/login', {password: $('#pw').value}); $('#login').hidden = true; $('#pw').value = ''; poll(); route(); }
+  catch (err) { toast(err.message); }
+};
+$('#logout').onclick = async () => { await api('/logout', {}).catch(() => {}); showLogin(); };
+$('#theme').onclick = () => { document.documentElement.classList.toggle('light'); localStorage.theme = document.documentElement.classList.contains('light') ? 'light' : 'dark'; };
+if (localStorage.theme === 'light') document.documentElement.classList.add('light');
+
+// Logo: the four colourways of ../../logo.svg, cropped closer than the app icon so it reads at tab size. Click = next one.
+const LOGOS = [['Mineral', '#DCE8E5', '#173F46'], ['Ultraviolet', '#E9E0F5', '#34205F'], ['Clay ink', '#F0D8C8', '#4B2924'], ['Acid grove', '#E5EDC9', '#172B27']];
+function setLogo(i) {
+  const [name, bg, ink] = LOGOS[i];
+  const mark = r => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="324 323 600 600"><rect x="324" y="323" width="600" height="600" rx="${r}" fill="${bg}"/><path fill="${ink}" fill-rule="evenodd" d="M635 405 L834 482 L834 765 L635 841 Z M635 516 L726 537 L726 710 L635 735 Z M505 481 L635 516 L635 735 L505 775 Z M505 565 L566 578 L566 678 L505 695 Z M414 553 L505 565 L505 695 L414 712 Z"/></svg>`;
+  document.querySelectorAll('.logo').forEach(e => { e.innerHTML = mark(0); });
+  $('#logo').title = name + ' (click to change)';
+  $('#favicon').href = 'data:image/svg+xml,' + encodeURIComponent(mark(130));
+}
+let logo = LOGOS[localStorage.logo] ? +localStorage.logo : 0;
+setLogo(logo);
+$('#logo').onclick = () => { logo = (logo + 1) % LOGOS.length; localStorage.logo = logo; setLogo(logo); };
+
+// ---- nav and search
+function renderNav(filter = '') {
+  const f = filter.toLowerCase();
+  const list = PAGES.filter(p => !f || (p.name + ' ' + p.sub + ' ' + p.keys).toLowerCase().includes(f));
+  $('#nav').innerHTML = list.map(p => `<a href="#${p.id}" class="${location.hash.slice(1) === p.id ? 'on' : ''}">
+    <span class="ic" style="background:${p.color}">${p.icon}</span><span><b>${p.name}</b><small>${p.sub}</small></span></a>`).join('');
+  return list;
+}
+$('#search').oninput = e => renderNav(e.target.value);
+$('#search').onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  const q = e.target.value.trim().toLowerCase(), first = renderNav(q)[0];
+  if (!first) return;
+  pendingHit = q;
+  location.hash = first.id;
+};
+let pendingHit = '';
+function highlight() {   // after a search, mark the first row whose text matches
+  if (!pendingHit) return;
+  const row = [...document.querySelectorAll('.row')].find(r => r.textContent.toLowerCase().includes(pendingHit));
+  pendingHit = '';
+  if (row) { row.classList.add('hit'); row.scrollIntoView({block: 'center', behavior: 'smooth'}); setTimeout(() => row.classList.remove('hit'), 2500); }
+}
+
+// ---- status poll (sidebar footer + overview)
+const fmtUp = s => s > 86400 ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`;
+async function poll() {
+  try {
+    status = await api('/api/status');
+    $('#online').className = 'dot';
+    $('#devname').textContent = status.name;
+    document.title = status.name + ' · Prism';
+    const mem = status.memTotal ? Math.round(100 - status.memAvail / status.memTotal * 100) : null;
+    $('#stats').innerHTML = [status.cpu != null && `CPU ${status.cpu}%`, status.temp != null && `${status.temp}°C`, mem != null && `RAM ${mem}%`].filter(Boolean).join('<span></span>');
+    if (location.hash.slice(1) === 'overview' || !location.hash) renderStatus();
+  } catch (e) { $('#online').className = 'dot bad'; }
+}
+setInterval(() => { if ($('#login').hidden && !document.hidden) poll(); }, 4000);
+
+// ---- pages
+function route() {
+  if (cleanup) { cleanup(); cleanup = null; }
+  const id = location.hash.slice(1) || 'overview';
+  const page = PAGES.find(p => p.id === id) || PAGES[0];
+  renderNav($('#search').value);
+  $('#main').innerHTML = `<h1><span class="s" style="font-size:30px">${page.icon}</span>${page.name}</h1><div id="page"></div>`;
+  ({overview, picture, projection, sound, apps, logs, backup})[page.id]($('#page'));
+}
+window.onhashchange = route;
+
+// rows
+const row = (label, sub, control) => `<div class="row"><div class="lbl"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${control}</div>`;
+const opts = (labels, cur) => labels.map((l, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+const toggle = (attrs, on) => `<label class="sw"><input type="checkbox" ${attrs} ${on ? 'checked' : ''}><span></span></label>`;
+function throttle(fn, ms) { let t = 0, last; return v => { last = v; if (!t) t = setTimeout(() => { t = 0; fn(last); }, ms); }; }
+
+// ---------------------------------------------------------------- overview
+function overview(el) {
+  el.innerHTML = `<div class="over">
+    <div class="card">
+      <div class="screen" id="screen"><img id="shot" alt="Projector screen" draggable="false"></div>
+      <div class="bar">
+        <div class="seg"><button data-m="still" class="on">Still</button><button data-m="live">Live</button></div>
+        <span class="ago" id="ago">Loading…</span>
+        <button class="icbtn" id="refresh" title="Refresh">${sym('e5d5')}</button>
+        <button class="icbtn" id="fs" title="Full screen">${ICON.full}</button>
+        <button class="icbtn" id="dl" title="Download">${ICON.down}</button>
+      </div>
+    </div>
+    <div class="card remote">
+      <div class="pad">
+        <button class="up" data-k="DPAD_UP" title="Up">${ICON.up}</button>
+        <button class="left" data-k="DPAD_LEFT" title="Left">${ICON.lt}</button>
+        <button class="ok" data-k="DPAD_CENTER" title="OK">OK</button>
+        <button class="right" data-k="DPAD_RIGHT" title="Right">${ICON.rt}</button>
+        <button class="down" data-k="DPAD_DOWN" title="Down">${ICON.dn}</button>
+      </div>
+      <div class="keys">
+        <button data-k="BACK" title="Back">${sym('e5c4')}</button>
+        <button data-k="HOME" title="Home">${ICON.home}</button>
+        <button data-k="MENU" title="Menu (app options)">${ICON.menu}</button>
+        <button data-k="SETTINGS" title="Control Centre">${sym('e8b8')}</button>
+        <button data-k="VOLUME_DOWN" title="Volume down">${sym('e04f')}</button>
+        <button data-k="VOLUME_MUTE" title="Mute"><b style="font-size:13px">MUTE</b></button>
+        <button data-k="VOLUME_UP" title="Volume up">${sym('e050')}</button>
+        <button data-k="POWER" class="pw" title="Soft off / on">${sym('e8ac')}</button>
+      </div>
+      <form class="typer" id="typer"><input placeholder="Type on the projector" id="typeText"><button class="btn round" title="Send">${sym('e5c8')}</button></form>
+      <small style="color:var(--sub)">Tap, hold or drag on the picture. Arrow keys, Enter and Esc work here too.</small>
+    </div>
+  </div>
+  <h2>Now playing</h2><div id="np"></div>
+  <h2>Quick actions</h2>
+  <div class="grid">
+    <button class="status btn" style="justify-content:flex-start;border:0" id="focus">${sym('e3b4')}<span style="text-align:left"><b>Focus now</b><small>Run autofocus once</small></span></button>
+    <label class="status" style="align-items:center">${sym('efd6')}<span style="flex:1"><b>Sleep timer</b><small id="sleepNow"></small></span>
+      <select id="sleep"><option value="0">Off</option><option value="1">15 min</option><option value="2">30 min</option><option value="3">60 min</option><option value="4">90 min</option></select></label>
+  </div>
+  <h2>Status</h2><div class="grid" id="status"></div>`;
+
+  const img = $('#shot'), ago = $('#ago');
+  let mode = 'still', taken = 0, alive = true, busy = false;
+  function load() {
+    if (busy) return;
+    busy = true;
+    const next = new Image();
+    next.onload = () => { if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.src = next.src; taken = Date.now(); busy = false; tick(); if (mode === 'live' && alive) setTimeout(load, 250); };
+    next.onerror = () => { busy = false; ago.textContent = 'Screenshot failed'; if (mode === 'live' && alive) setTimeout(load, 2000); };
+    fetch('/api/screen.jpg?w=1280').then(r => { if (r.status === 401) showLogin(); if (!r.ok) throw 0; return r.blob(); })
+      .then(b => next.src = URL.createObjectURL(b)).catch(() => next.onerror());
+  }
+  function tick() { if (!taken) return; const s = Math.round((Date.now() - taken) / 1000); ago.textContent = mode === 'live' ? 'Live' : s < 2 ? 'Taken just now' : `Taken ${s} seconds ago`; }
+  const ticker = setInterval(tick, 1000);
+  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    el.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+    mode = b.dataset.m; load();
+  });
+  $('#refresh').onclick = load;
+  $('#fs').onclick = () => $('#screen').requestFullscreen();
+  $('#dl').onclick = () => { const a = document.createElement('a'); a.href = img.src; a.download = `prism-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.jpg`; a.click(); };
+  load();
+
+  const press = (k, long) => post('/api/key', {key: k, long}).then(() => { if (mode === 'still') setTimeout(load, 500); });
+  el.querySelectorAll('[data-k]').forEach(b => {
+    let timer, held;   // hold OK or Menu for a long press
+    b.onpointerdown = () => { held = false; timer = setTimeout(() => { held = true; press(b.dataset.k, true); }, 600); };
+    b.onpointerup = () => { clearTimeout(timer); if (!held) press(b.dataset.k); };
+    b.onpointerleave = () => clearTimeout(timer);
+  });
+  // touch on the picture: the gesture is recorded here and sent when the finger lifts
+  const scr = $('#screen');
+  let g = null;
+  const at = e => {   // position in the picture itself, without the black bars of full screen
+    const r = scr.getBoundingClientRect(), k = Math.min(r.width / (img.naturalWidth || 16), r.height / (img.naturalHeight || 9));
+    const w = (img.naturalWidth || 16) * k, h = (img.naturalHeight || 9) * k;
+    return [(e.clientX - r.left - (r.width - w) / 2) / w, (e.clientY - r.top - (r.height - h) / 2) / h];
+  };
+  const clamp = p => p.map(v => +Math.max(0, Math.min(1, v)).toFixed(4));
+  const dot = e => { const r = scr.getBoundingClientRect(); g.dot.style.left = e.clientX - r.left + 'px'; g.dot.style.top = e.clientY - r.top + 'px'; };
+  const drop = () => { const d = g.dot; g = null; d.style.opacity = 0; setTimeout(() => d.remove(), 400); };
+  scr.onpointerdown = e => {
+    const p = at(e);
+    if (g || !e.isPrimary || e.button || !taken || p.some(v => v < 0 || v > 1)) return;
+    scr.setPointerCapture(e.pointerId);
+    g = {id: e.pointerId, t: performance.now(), pts: [[...clamp(p), 0]], dot: document.createElement('div')};
+    g.dot.className = 'finger'; scr.append(g.dot); dot(e);
+  };
+  scr.onpointermove = e => {
+    if (!g || e.pointerId !== g.id) return;
+    dot(e);
+    const ms = Math.round(performance.now() - g.t);
+    if (ms - g.pts[g.pts.length - 1][2] >= 25 && ms < 9900) g.pts.push([...clamp(at(e)), ms]);   // 25 ms apart for 10 s stays under the server's 500
+  };
+  scr.onpointerup = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const pts = g.pts;
+    pts.push([...clamp(at(e)), Math.min(10000, Math.max(30, pts[pts.length - 1][2], Math.round(performance.now() - g.t)))]);
+    drop();
+    post('/api/touch', {points: pts}).then(() => { if (mode === 'still') setTimeout(load, 500); }).catch(() => {});
+  };
+  scr.onpointercancel = e => { if (g && e.pointerId === g.id) drop(); };
+  scr.oncontextmenu = e => e.preventDefault();
+  $('#typer').onsubmit = e => { e.preventDefault(); const t = $('#typeText'); if (t.value) post('/api/text', {text: t.value}).then(() => { t.value = ''; setTimeout(load, 400); }); };
+  const KEYMAP = {ArrowUp: 'DPAD_UP', ArrowDown: 'DPAD_DOWN', ArrowLeft: 'DPAD_LEFT', ArrowRight: 'DPAD_RIGHT', Enter: 'DPAD_CENTER', Escape: 'BACK', Backspace: 'BACK'};
+  const onKey = e => {
+    if (e.target.closest('input, select, textarea') || !KEYMAP[e.key] || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); press(KEYMAP[e.key]);
+  };
+  document.addEventListener('keydown', onKey);
+  $('#focus').onclick = () => post('/api/focus', {}).then(() => toast('Focusing…'));
+  $('#sleep').onchange = e => post('/api/sleep', {step: +e.target.value}).then(s => { status = s; renderStatus(); });
+  cleanup = () => { alive = false; clearInterval(ticker); document.removeEventListener('keydown', onKey); };
+  renderStatus();
+}
+
+function renderStatus() {
+  const box = $('#status');
+  if (!box || !status.name) return;
+  const s = status, card = (state, title, sub) => `<div class="status"><span class="dot ${state}"></span><span style="min-width:0"><b>${esc(title)}</b><small>${esc(sub)}</small></span></div>`;
+  const memPct = s.memTotal ? Math.round(100 - s.memAvail / s.memTotal * 100) : 0;
+  box.innerHTML = [
+    card(s.softOff ? 'off' : '', 'Projector', s.softOff ? 'Soft off (lamp off, Android awake)' : `On · up ${fmtUp(s.uptime)}`),
+    card(s.wifi.ssid ? '' : s.wifi.on ? 'warn' : 'off', 'Wi-Fi', s.wifi.ssid ? `${s.wifi.ssid} · ${s.wifi.bars}/4 bars · ${s.wifi.speed} Mbps` : s.wifi.on ? 'Not connected' : 'Off'),
+    card(s.bt.connected.length ? '' : 'off', 'Bluetooth', !s.bt.on ? 'Off' : s.bt.connected.length ? s.bt.connected.join(', ') : 'On · nothing connected'),
+    card('', 'In front', s.foreground ? s.foreground.label : '—'),
+    card(s.volume.muted ? 'warn' : '', 'Volume', s.volume.muted ? 'Muted' : `${s.volume.value} / ${s.volume.max}`),
+    card(s.ha ? '' : 'off', 'Home Assistant', s.ha ? 'Connected (set up over ADB)' : 'Not set up'),
+    card(memPct > 85 ? 'warn' : '', 'System', `${s.model} · Android ${s.android} · RAM ${memPct}%`),
+    card('', 'Network', `${s.ip || 'no address'} · port 2324`),
+    card(s.clickSound ? '' : 'off', 'Click sound', s.clickSound ? 'On' : 'Off'),
+  ].join('');
+  const np = $('#np'), m = s.media;
+  np.innerHTML = !m ? `<div class="status"><span class="dot off"></span><span><b>Nothing playing</b><small>Media from SmartTube, Jellyfin, Spotify… shows here</small></span></div>`
+    : `<div class="status np"><span class="dot ${m.playing ? '' : 'off'}"></span><div class="t"><b>${esc(m.title || 'Unknown')}</b><small>${esc([m.artist, m.app].filter(Boolean).join(' · '))}</small>
+      ${m.dur > 0 ? `<div class="progress"><i style="width:${Math.min(100, m.pos / m.dur * 100)}%"></i></div>` : ''}</div>
+      <button class="icbtn" data-a="prev">${sym('e045')}</button><button class="icbtn" data-a="${m.playing ? 'pause' : 'play'}">${sym(m.playing ? 'e034' : 'e037')}</button><button class="icbtn" data-a="next">${sym('e044')}</button></div>`;
+  np.querySelectorAll('[data-a]').forEach(b => b.onclick = () => post('/api/media', {action: b.dataset.a}).then(() => setTimeout(poll, 600)));
+  const sel = $('#sleep');
+  if (sel && document.activeElement !== sel) { $('#sleepNow').textContent = s.sleep; if (s.sleep === 'Off') sel.value = 0; }
+}
+
+// ---------------------------------------------------------------- picture
+async function picture(el) {
+  const p = await api('/api/picture').catch(e => { el.innerHTML = `<p class="note">${esc(e.message)}</p>`; });
+  if (!p) return;
+  const L = p.labels, slider = (key, label, v, max = 100) => row(label, '', `<input type="range" min="0" max="${max}" value="${v}" data-key="${key}"><span class="val">${v}</span>`);
+  const choice = (key, label, labels, v, sub) => row(label, sub, `<select data-key="${key}">${opts(labels, v)}</select>`);
+  const modeIdx = p.modes.findIndex(m => m.id === p.mode);
+  el.innerHTML = `<div class="rows">
+      ${p.modes.length ? row('Picture mode', 'Changing it resets the values below to that mode', `<select id="pmode">${opts(p.modes.map(m => m.label), modeIdx)}</select>`) : ''}
+      ${p.basic.map((b, i) => slider('basic' + (i + 1), b.name, b.value)).join('')}
+    </div>
+    <h2>Colour and contrast</h2><div class="rows">
+      ${choice('ct', 'Colour temperature', L.ct, p.ct)}
+      ${choice('gamma', 'Gamma', L.gamma, p.gamma, 'Lower gamma shows more shadow detail in a lit room')}
+      ${choice('dci', 'Dynamic contrast', L.levels, p.dci)}
+      ${choice('be', 'Black extension', L.levels, p.be)}
+    </div>
+    <h2>Light and noise</h2><div class="rows">
+      ${slider('backlight', 'Light source', p.backlight)}
+      ${choice('dbl', 'Dynamic light', L.onoff, p.dbl)}
+      ${choice('tnr', 'Noise reduction', L.levels, p.tnr)}
+      ${choice('snr', 'Spatial noise reduction', L.levels, p.snr)}
+    </div>
+    <h2>Reset</h2><div class="rows">${row('Reset picture settings', 'Back to the factory values', `<button class="btn danger" id="preset">Reset</button>`)}</div>
+    <p class="note">Changes apply at once and stay. The 20-second auto-revert only guards the menus on the projector itself.</p>`;
+  el.querySelectorAll('input[type=range]').forEach(r => {
+    const send = throttle(v => post('/api/picture', {key: r.dataset.key, value: +v}), 150);
+    r.oninput = () => { r.nextElementSibling.textContent = r.value; send(r.value); };
+  });
+  el.querySelectorAll('select[data-key]').forEach(s => s.onchange = () => post('/api/picture', {key: s.dataset.key, value: +s.value}));
+  const pm = $('#pmode');
+  if (pm) pm.onchange = () => post('/api/picture', {mode: p.modes[pm.value].id}).then(() => setTimeout(route, 300));
+  $('#preset').onclick = () => confirm('Reset every picture setting to the factory values?') && post('/api/picture', {reset: true}).then(() => setTimeout(route, 300));
+  highlight();
+}
+
+// ---------------------------------------------------------------- projection
+async function projection(el) {
+  const p = await api('/api/projection');
+  const names = ['Top left', 'Top right', 'Bottom left', 'Bottom right'];
+  const corner = i => `<div class="corner"><b>${names[i]}</b>
+    <label>X <input type="number" min="0" max="${p.limit}" data-i="${i * 2}" value="${p.keystone[i * 2]}"></label>
+    <label>Y <input type="number" min="0" max="${p.limit}" data-i="${i * 2 + 1}" value="${p.keystone[i * 2 + 1]}"></label></div>`;
+  el.innerHTML = `<div class="rows">
+      ${row('Installation mode', 'Which way the projector faces', `<select id="pjmode">${opts(p.modes, p.mode)}</select>`)}
+      ${row('Focus now', 'Run autofocus once (keeps the corners)', `<button class="btn" id="pfocus">${sym('e3b4')} Focus</button>`)}
+      ${row('Auto keystone now', 'Measure and straighten the image once', `<button class="btn" id="pauto">${sym('ea10')} Correct</button>`)}
+    </div>
+    <h2>Automatic</h2><div class="rows">${p.switches.map(s => row(s.name, s.sub, toggle(`data-prop="${s.prop}"`, s.on))).join('')}</div>
+    <h2>Manual keystone</h2>
+    <div class="card"><div class="ks">
+      <div>${corner(0)}<div style="height:14px"></div>${corner(2)}</div>
+      <svg viewBox="-10 -10 1020 582" width="300" id="ksview"></svg>
+      <div>${corner(1)}<div style="height:14px"></div>${corner(3)}</div>
+    </div>
+    <div class="bar" style="justify-content:flex-end"><span class="ago" id="ksmsg">Inward offsets in 1/1000 of the screen. Corners on one edge can add up to ${p.limit}.</span>
+      <button class="btn" id="ksreset">${sym('f053')} Reset</button><button class="btn fill" id="ksapply">Apply</button></div></div>
+    <p class="note">For fine tuning with the remote, open Adjust corners on the projector.</p>`;
+  const inputs = [...el.querySelectorAll('.corner input')];
+  const vals = () => inputs.sort((a, b) => a.dataset.i - b.dataset.i).map(i => +i.value || 0);
+  function draw() {
+    const v = vals(), W = 1000, H = 562, x = n => n / 1000 * W, y = n => n / 1000 * H;
+    const pts = [[x(v[0]), y(v[1])], [W - x(v[2]), y(v[3])], [W - x(v[6]), H - y(v[7])], [x(v[4]), H - y(v[5])]];
+    $('#ksview').innerHTML = `<rect width="${W}" height="${H}" fill="none" stroke="var(--line)" stroke-width="4" stroke-dasharray="14 10"/>
+      <polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="6"/>`;
+  }
+  inputs.forEach(i => i.oninput = draw);
+  draw();
+  const apply = v => post('/api/projection', {keystone: v}).then(r => { inputs.forEach(i => i.value = r.keystone[i.dataset.i]); draw(); toast('Keystone applied'); });
+  $('#ksapply').onclick = () => apply(vals());
+  $('#ksreset').onclick = () => confirm('Remove all corner correction?') && apply([0, 0, 0, 0, 0, 0, 0, 0]);
+  $('#pjmode').onchange = e => post('/api/projection', {mode: +e.target.value}).then(() => toast('Mode changed'));
+  $('#pfocus').onclick = () => post('/api/focus', {}).then(() => toast('Focusing…'));
+  $('#pauto').onclick = () => post('/api/projection', {autoKeystone: true}).then(() => toast('Correcting…'));
+  el.querySelectorAll('[data-prop]').forEach(t => t.onchange = () => post('/api/projection', {switch: t.dataset.prop, on: t.checked}));
+  highlight();
+}
+
+// ---------------------------------------------------------------- sound
+async function sound(el) {
+  const s = await api('/api/sound');
+  el.innerHTML = `<div class="rows">
+    ${row('Volume', '', `<input type="range" min="0" max="${s.max}" value="${s.value}" id="vol"><span class="val">${s.value}</span>`)}
+    ${row('Mute', '', toggle('id="mute"', s.muted))}
+    ${row('Click sound', 'Sounds when moving, selecting and going back, in every app', toggle('id="click"', s.clickSound))}
+  </div>`;
+  const vol = $('#vol'), send = throttle(v => post('/api/sound', {value: +v}), 120);
+  vol.oninput = () => { vol.nextElementSibling.textContent = vol.value; send(vol.value); };
+  $('#mute').onchange = e => post('/api/sound', {muted: e.target.checked});
+  $('#click').onchange = e => post('/api/sound', {clickSound: e.target.checked});
+  highlight();
+}
+
+// ---------------------------------------------------------------- apps
+async function apps(el) {
+  let data = await api('/api/apps'), filter = '';
+  el.innerHTML = `<div class="tools"><input class="field" id="afilter" placeholder="Filter apps" style="max-width:340px">
+    <span class="note" id="acount"></span></div><div id="dock"></div><h2>All apps</h2><div class="rows" id="alist"></div>`;
+  const appRow = a => `<div class="row app-row"><img src="/api/icon?pkg=${encodeURIComponent(a.pkg)}" alt="" loading="lazy">
+    <div class="lbl"><b>${esc(a.label)}${a.hidden ? '<span class="tag">Hidden</span>' : ''}${a.system ? '<span class="tag">System</span>' : ''}</b><small>${esc(a.pkg)}</small></div>
+    <div class="acts">
+      ${a.fav >= 0 ? `<button class="btn" data-a="left" data-p="${a.pkg}" title="Move left" ${a.fav === 0 ? 'disabled' : ''}>${ICON.lt}</button><button class="btn" data-a="right" data-p="${a.pkg}" title="Move right">${ICON.rt}</button>` : ''}
+      <button class="btn star ${a.fav >= 0 ? 'on' : ''}" data-a="${a.fav >= 0 ? 'unfav' : 'fav'}" data-p="${a.pkg}" title="${a.fav >= 0 ? 'Remove from dock' : 'Add to dock'}">${sym('f09a')}</button>
+      <button class="btn" data-a="${a.hidden ? 'show' : 'hide'}" data-p="${a.pkg}">${a.hidden ? 'Show' : 'Hide'}</button>
+      <button class="btn" data-a="stop" data-p="${a.pkg}" title="Force stop">${sym('ef71')}</button>
+      <button class="btn fill" data-a="launch" data-p="${a.pkg}">Open</button>
+    </div></div>`;
+  function render() {
+    const f = filter.toLowerCase(), list = data.apps.filter(a => !f || (a.label + a.pkg).toLowerCase().includes(f));
+    const dock = data.apps.filter(a => a.fav >= 0).sort((a, b) => a.fav - b.fav);
+    $('#dock').innerHTML = f ? '' : `<h2 style="margin-top:0">Dock (${dock.length}/${data.maxFav})</h2><div class="rows">${dock.map(appRow).join('') || '<p class="note">No favourites yet: star an app below.</p>'}</div>`;
+    $('#alist').innerHTML = list.sort((a, b) => a.label.localeCompare(b.label)).map(appRow).join('');
+    $('#acount').textContent = `${list.length} apps`;
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => post('/api/apps', {pkg: b.dataset.p, action: b.dataset.a}).then(d => {
+      data = d; render();
+      if (b.dataset.a === 'launch') toast('Opened'); if (b.dataset.a === 'stop') toast('Stopped');
+    }));
+  }
+  $('#afilter').oninput = e => { filter = e.target.value; render(); };
+  render();
+  highlight();
+}
+
+// ---------------------------------------------------------------- logs
+function logs(el) {
+  el.innerHTML = `<div class="tools">
+    <select id="lines"><option>200</option><option selected>500</option><option>2000</option><option>5000</option></select>
+    <input class="field" id="lfilter" placeholder="Filter (e.g. Prism, error)" style="max-width:300px">
+    <label style="display:flex;gap:8px;align-items:center">${toggle('id="lauto"', true)} Auto refresh</label>
+    <label style="display:flex;gap:8px;align-items:center">${toggle('id="lerr"', false)} Warnings and errors only</label>
+    <button class="btn" id="lref">${sym('e5d5')} Refresh</button><button class="btn" id="ldl">${ICON.down} Download</button></div>
+    <pre class="logs" id="lout">Loading…</pre>`;
+  let text = '';
+  function show() {
+    const f = $('#lfilter').value.toLowerCase(), errOnly = $('#lerr').checked, out = $('#lout');
+    const atEnd = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
+    out.innerHTML = text.split('\n').filter(l => (!f || l.toLowerCase().includes(f)) && (!errOnly || / [EWF]\//.test(l)))
+      .map(l => { const m = l.match(/ ([EWF])\//); return m ? `<span class="${m[1] === 'W' ? 'W' : 'E'}">${esc(l)}</span>` : esc(l); }).join('\n');
+    if (atEnd) out.scrollTop = out.scrollHeight;
+  }
+  const load = () => api('/api/logs?lines=' + $('#lines').value).then(t => { text = t; show(); }).catch(e => toast(e.message));
+  $('#lines').onchange = load; $('#lref').onclick = load; $('#lfilter').oninput = show; $('#lerr').onchange = show;
+  $('#ldl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'})); a.download = 'prism-logcat.txt'; a.click(); };
+  const t = setInterval(() => { if ($('#lauto').checked && !document.hidden) load(); }, 3000);
+  cleanup = () => clearInterval(t);
+  load();
+}
+
+// ---------------------------------------------------------------- backup
+function backup(el) {
+  el.innerHTML = `<div class="rows">
+      ${row('Download backup', 'Prism settings (dock, hidden apps, icons choices, weather city…), picture values and keystone corners. Never the password or Home Assistant token.', `<button class="btn fill" id="bdl">${ICON.down} Download</button>`)}
+      ${row('Restore backup', 'Applies a downloaded backup file', `<input type="file" id="bfile" accept=".json,application/json" hidden><button class="btn" id="bup">Choose file…</button>`)}
+    </div>
+    <h2>Password</h2><div class="rows">
+      ${row('Change password', 'Signs out every other browser. At least 6 characters.', `<form id="pwf" style="display:flex;gap:8px"><input class="field" type="password" id="npw" placeholder="New password" autocomplete="new-password" style="width:220px"><button class="btn">Save</button></form>`)}
+    </div>
+    <p class="note">The admin page is plain HTTP on your home network. Don't forward port 2324 on your router.</p>`;
+  $('#bdl').onclick = async () => {
+    const t = await api('/api/backup'), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([typeof t === 'string' ? t : JSON.stringify(t, null, 2)], {type: 'application/json'}));
+    a.download = `prism-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  };
+  $('#bup').onclick = () => $('#bfile').click();
+  $('#bfile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let j; try { j = JSON.parse(await f.text()); } catch { return toast('Not a JSON file'); }
+    if (!confirm(`Restore the backup from ${j.saved ? new Date(j.saved).toLocaleString() : 'this file'}? Picture and keystone change at once.`)) return;
+    post('/api/restore', j).then(() => toast('Restored. Go home on the projector to see dock changes.'));
+  };
+  $('#pwf').onsubmit = e => { e.preventDefault(); post('/api/password', {password: $('#npw').value}).then(() => { $('#npw').value = ''; toast('Password changed'); }); };
+  highlight();
+}
+
+poll().then(route);
+</script>
+</body>
+</html>
