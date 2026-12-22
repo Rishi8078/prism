@@ -49,6 +49,7 @@ com.android.cellbroadcastservice   # no cellular modem
 # Ad SDK that starts at boot: removed for the user, so nothing can simply enable it again.
 REMOVE="com.htc.expandsdk"
 # App-ops per uid: this firmware re-grants the normal permissions, so pm revoke does not last.
+# COARSE_LOCATION also covers fine location: Android 11 checks both through that one switch.
 DENY="
 com.google.android.katniss CAMERA
 com.android.gallery3d CAMERA
@@ -57,7 +58,6 @@ com.android.webview CAMERA
 com.tcl.browser CAMERA
 com.tcl.browser RECORD_AUDIO
 com.tcl.browser COARSE_LOCATION
-com.tcl.browser FINE_LOCATION
 "
 # The stock screensaver switches fan and lamp off while Android stays awake.
 SCREENSAVER="screensaver_enabled screensaver_activate_on_sleep screensaver_activate_on_dock"
