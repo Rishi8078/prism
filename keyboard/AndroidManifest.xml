@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prism Keys: a keyboard for the remote. No permissions at all: nothing typed can leave the projector. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.keys"
+    android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="30"/>
+  <application android:label="Prism Keys" android:icon="@android:drawable/ic_menu_edit" android:allowBackup="false">
+    <service android:name=".Keys" android:label="Prism Keys" android:exported="true"
+        android:permission="android.permission.BIND_INPUT_METHOD">
+      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+      <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+    </service>
+  </application>
+</manifest>

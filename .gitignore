@@ -1,3 +1,9 @@
+# Only these are published; backups, signing keys, logs and tools stay local
+/*
+!/.gitignore
+!/clean.sh
+!/prism/
+!/keyboard/
 build/
 *.apk
 *.idsig
